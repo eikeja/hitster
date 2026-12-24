@@ -1,22 +1,20 @@
-import { Html5QrcodeScanner } from "html5-qrcode";
+import QrScanner from "qr-scanner";
 
-export function initScanner(elementId, onScan) {
-    const scanner = new Html5QrcodeScanner(
-        elementId,
-        {
-            fps: 10,
-            qrbox: { width: 250, height: 250 },
-            aspectRatio: 1.0
+export function initScanner(video, onScan) {
+    return new QrScanner(video, (result) => onScan(result.data), {
+        preferredCamera: "environment",
+        returnDetailedScanResult: true,
+        // Scan the whole visible square; the default only covers the middle two thirds
+        calculateScanRegion: ({ videoWidth, videoHeight }) => {
+            const size = Math.min(videoWidth, videoHeight);
+            return {
+                x: (videoWidth - size) / 2,
+                y: (videoHeight - size) / 2,
+                width: size,
+                height: size,
+                downScaledWidth: 600,
+                downScaledHeight: 600,
+            };
         },
-        /* verbose= */ false
-    );
-
-    scanner.render((decodedText, decodedResult) => {
-        // Handle scan success
-        onScan(decodedText);
-    }, (errorMessage) => {
-        // ignore errors
     });
-
-    return scanner;
 }

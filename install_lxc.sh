@@ -45,10 +45,6 @@ if [ -d "$PROJECT_DIR/client" ]; then
     echo "Setup Client..."
     cd "$PROJECT_DIR/client"
     npm install
-    
-    # Environment Variable für Build setzen
-    # Wir nehmen an, dass die API unter der gleichen Domain unter /api erreichbar ist
-    export VITE_API_URL="/api" 
     npm run build
 else
     echo "WARNUNG: '$PROJECT_DIR/client' nicht gefunden."
@@ -102,4 +98,5 @@ nginx -t && systemctl restart nginx
 echo "=== Installation abgeschlossen! ==="
 echo "Backend läuft auf Port 3000 (intern)."
 echo "Webserver erreichbar unter http://<DEINE-LXC-IP>/"
+echo "WICHTIG: Die Handy-Kamera funktioniert nur über HTTPS (siehe README_LXC.md)."
 echo "WICHTIG: Vergiss nicht die .env Datei im server/ Ordner anzulegen!"

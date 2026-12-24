@@ -1,13 +1,18 @@
 import { generatePDF } from './pdf-generator';
 import { initScanner } from './scanner';
+import { parseTrackId } from './track-id';
 
 const app = document.getElementById('app');
 const navCreate = document.getElementById('nav-create');
 const navPlay = document.getElementById('nav-play');
 
-let currentView = 'create';
+let currentView;
 let tracks = [];
 let scanner = null;
+let audio = null;
+
+const API_URL = import.meta.env.VITE_API_URL || '';
+const SILENCE = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
 
 // --- Routing ---
 function updateView(view) {
@@ -15,17 +20,16 @@ function updateView(view) {
   navCreate.classList.toggle('active', view === 'create');
   navPlay.classList.toggle('active', view === 'play');
 
-  // Stop scanner if leaving play view
-  if (view !== 'play' && scanner) {
-    scanner.clear();
-    scanner = null;
-  }
+  // Stop camera and music when leaving the play view
+  scanner?.destroy();
+  audio?.pause();
+  scanner = audio = null;
 
   render();
 }
 
-navCreate.addEventListener('click', (e) => { e.preventDefault(); updateView('create'); });
-navPlay.addEventListener('click', (e) => { e.preventDefault(); updateView('play'); });
+const showCurrentView = () => updateView(location.hash === '#play' ? 'play' : 'create');
+window.addEventListener('hashchange', showCurrentView);
 
 // --- Render Logic ---
 function render() {
@@ -33,14 +37,13 @@ function render() {
 
   const container = document.createElement('div');
   container.className = 'container fade-in';
+  app.appendChild(container); // before rendering: qr-scanner hides videos that are not in the document yet
 
   if (currentView === 'create') {
     renderCreateOnly(container);
   } else {
     renderPlayOnly(container);
   }
-
-  app.appendChild(container);
 }
 
 import { parseCSV } from './csv-parser';
@@ -100,8 +103,6 @@ function renderCreateOnly(container) {
     trackList.innerHTML = '';
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-
       const res = await fetch(`${API_URL}/api/playlist`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -172,36 +173,88 @@ function createTrackCard(track) {
 }
 
 function renderPlayOnly(container) {
+  container.classList.add('play');
   container.innerHTML = `
-        <h2>Scanner</h2>
-        <p style="text-align: center; margin-bottom: 2rem; color: #cbd5e1;">Scan a card to play on Spotify!</p>
-        <div id="reader"></div>
-        <div id="scanned-result" style="margin-top: 2rem; text-align: center; display: none;" class="fade-in">
-             <h3 style="color: #4ade80;">Scanned!</h3>
-             <p id="result-text"></p>
+        <div id="reader" hidden>
+            <video muted playsinline></video>
+            <button id="btn-torch" aria-label="Toggle light" hidden>🔦</button>
         </div>
+        <p id="play-status" role="status">Scan a card and listen to the song right here.</p>
+        <audio controls hidden></audio>
+        <button id="btn-scan">Start scanning</button>
+        <a id="spotify-link" target="_blank" rel="noopener" hidden>Open in Spotify</a>
     `;
 
-  // Initialize Scanner after render
-  setTimeout(() => { // slight delay ensures DOM is ready
-    try {
-      scanner = initScanner("reader", (decodedText) => {
-        const resultDiv = document.getElementById('scanned-result');
-        const resultText = document.getElementById('result-text');
+  const reader = container.querySelector('#reader');
+  const btnTorch = container.querySelector('#btn-torch');
+  const status = container.querySelector('#play-status');
+  const btnScan = container.querySelector('#btn-scan');
+  const spotifyLink = container.querySelector('#spotify-link');
+  const player = audio = container.querySelector('audio');
+  const camera = scanner = initScanner(reader.querySelector('video'), onScan);
 
-        resultText.textContent = `Opening: ${decodedText}`;
-        resultDiv.style.display = 'block';
+  btnTorch.addEventListener('click', () => camera.toggleFlash().catch(console.error));
 
-        // Pause scanner? No, keep scanning.
-        // Redirect/Open
-        window.location.href = decodedText;
-      });
-    } catch (e) {
-      console.error("Scanner failed to start", e);
-      document.getElementById('reader').innerHTML = `<p style="color:red">Camera access failed or not supported.</p>`;
+  btnScan.addEventListener('click', async () => {
+    if (!window.isSecureContext) {
+      status.textContent = 'The camera only works over HTTPS. Please open this page with https://';
+      return;
     }
-  }, 100);
+
+    // iOS only lets us start the song after the scan if this element already played during a tap
+    player.src = SILENCE;
+    player.play().catch(() => {});
+
+    player.hidden = btnScan.hidden = spotifyLink.hidden = true;
+    reader.hidden = false;
+    status.textContent = 'Point the camera at the QR code';
+
+    try {
+      await camera.start();
+      btnTorch.hidden = !(await camera.hasFlash());
+    } catch (e) {
+      console.error('Scanner failed to start', e);
+      reader.hidden = true;
+      btnScan.hidden = false;
+      status.textContent = 'No camera access. Please allow the camera for this page and try again.';
+    }
+  });
+
+  async function onScan(text) {
+    if (reader.hidden) return; // a late frame after the card was already read
+    const trackId = parseTrackId(text);
+    if (!trackId) {
+      status.textContent = 'This is not a Spotify card';
+      return;
+    }
+
+    camera.stop();
+    reader.hidden = true;
+    status.textContent = 'Loading song...';
+    spotifyLink.href = `https://open.spotify.com/track/${trackId}`;
+
+    try {
+      const res = await fetch(`${API_URL}/api/preview/${trackId}`, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error(`Preview request failed: ${res.status}`);
+      const { previewUrl } = await res.json();
+      if (!container.isConnected) return;
+
+      player.src = previewUrl;
+      player.hidden = false;
+      status.textContent = 'Which year is this song from?';
+      await player.play();
+    } catch (e) {
+      // NotAllowedError: autoplay was blocked, the player's own play button still works
+      if (e.name !== 'NotAllowedError') {
+        console.error(e);
+        player.hidden = true;
+        status.textContent = 'No preview available for this song.';
+      }
+    }
+    btnScan.textContent = 'Next card';
+    btnScan.hidden = spotifyLink.hidden = false;
+  }
 }
 
 // Init
-render();
+showCurrentView();

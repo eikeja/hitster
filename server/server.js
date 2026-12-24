@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
 require('dotenv').config();
+const { extractPreviewUrl } = require('./preview');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -116,6 +117,30 @@ app.post('/api/playlist', async (req, res) => {
     } catch (error) {
         console.error('Error fetching playlist:', error.response ? error.response.data : error.message);
         res.status(500).json({ error: 'Failed to fetch playlist data from Spotify' });
+    }
+});
+
+// Endpoint: Get the 30 second preview of a track.
+// The Web API no longer returns preview_url, but Spotify's public embed player still contains it.
+app.get('/api/preview/:trackId', async (req, res) => {
+    const { trackId } = req.params;
+
+    if (!/^[A-Za-z0-9]{22}$/.test(trackId)) {
+        return res.status(400).json({ error: 'Invalid track ID' });
+    }
+
+    try {
+        const response = await axios.get(`https://open.spotify.com/embed/track/${trackId}`, { timeout: 10000 });
+        const previewUrl = extractPreviewUrl(response.data);
+
+        if (!previewUrl) {
+            return res.status(404).json({ error: 'No preview available for this track' });
+        }
+
+        res.json({ previewUrl });
+    } catch (error) {
+        console.error('Error fetching preview:', error.message);
+        res.status(502).json({ error: 'Failed to fetch preview from Spotify' });
     }
 });
 

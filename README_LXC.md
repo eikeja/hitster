@@ -74,7 +74,14 @@ Start den Server neu, damit die Änderungen wirksam werden:
 pm2 restart hitster-server
 ```
 
-## 5. Testen
+## 5. HTTPS einrichten (nötig zum Scannen)
+Browser geben die Kamera nur über HTTPS frei. Über `http://<CONTAINER-IP>/` kannst du Karten erstellen, aber **nicht scannen**.
+
+Stelle deshalb einen Reverse Proxy mit gültigem Zertifikat (z.B. Nginx Proxy Manager, Caddy oder Traefik) vor den Container und leite deine Domain auf `http://<CONTAINER-IP>:80` weiter. Zum Spielen am Handy dann `https://<DEINE-DOMAIN>/#play` öffnen.
+
+Die Hörproben (30 Sekunden) holt der Server über die Embed-Seite von Spotify, er braucht dafür Zugriff auf `open.spotify.com`. Das ist keine offizielle Schnittstelle: Ändert Spotify die Seite, erscheint statt der Hörprobe nur noch der Link "Open in Spotify".
+
+## 6. Testen
 Öffne deinen Browser und gehe auf: `http://<CONTAINER-IP>/`
 
 Viel Spaß!
