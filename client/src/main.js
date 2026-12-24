@@ -115,6 +115,7 @@ function renderCreateOnly(container) {
       tracks = data.tracks;
 
       trackCount.textContent = `Found ${tracks.length} Tracks`;
+      if (data.truncated) alert('Only the first 100 tracks of a playlist can be loaded. Use a CSV for more.');
       tracks.forEach(t => trackList.appendChild(createTrackCard(t)));
       results.style.display = 'block';
 
@@ -166,7 +167,7 @@ function createTrackCard(track) {
         <div class="track-info">
             <h3>${track.name}</h3>
             <p>${track.artist}</p>
-            <p>${track.year}</p>
+            <p>${track.year || '????'}</p>
         </div>
     `;
   return div;

@@ -49,39 +49,16 @@ Das Skript wird automatisch:
 5. Den Server als Hintergrunddienst einrichten
 6. Nginx als Webserver und Proxy konfigurieren
 
-## 4. WICHTIG: Environment Variablen setzen
-Das Installationsskript kann deine Spotify-Credentials nicht erraten. Du musst diese manuell hinterlegen.
-
-Erstelle die `.env` Datei im Server-Verzeichnis:
-
-```bash
-nano /opt/hitster/server/.env
-```
-
-Füge folgenden Inhalt ein (ersetze mit deinen Daten):
-
-```env
-PORT=3000
-SPOTIFY_CLIENT_ID=deine_client_id
-SPOTIFY_CLIENT_SECRET=dein_client_secret
-```
-
-Speichere mit `Ctrl+O`, `Enter` und beende mit `Ctrl+X`.
-
-Start den Server neu, damit die Änderungen wirksam werden:
-
-```bash
-pm2 restart hitster-server
-```
-
-## 5. HTTPS einrichten (nötig zum Scannen)
+## 4. HTTPS einrichten (nötig zum Scannen)
 Browser geben die Kamera nur über HTTPS frei. Über `http://<CONTAINER-IP>/` kannst du Karten erstellen, aber **nicht scannen**.
 
 Stelle deshalb einen Reverse Proxy mit gültigem Zertifikat (z.B. Nginx Proxy Manager, Caddy oder Traefik) vor den Container und leite deine Domain auf `http://<CONTAINER-IP>:80` weiter. Zum Spielen am Handy dann `https://<DEINE-DOMAIN>/#play` öffnen.
 
-Die Hörproben (30 Sekunden) holt der Server über die Embed-Seite von Spotify, er braucht dafür Zugriff auf `open.spotify.com`. Das ist keine offizielle Schnittstelle: Ändert Spotify die Seite, erscheint statt der Hörprobe nur noch der Link "Open in Spotify".
+Playlists und Hörproben (30 Sekunden) holt der Server über die Embed-Seiten von Spotify. Zugangsdaten sind nicht nötig, er braucht nur Zugriff auf `open.spotify.com`. Das ist keine offizielle Schnittstelle: Ändert Spotify die Seiten, fallen Playlist-Import und Hörproben aus. CSV-Upload und der Link "Open in Spotify" funktionieren weiter.
 
-## 6. Testen
+Playlists müssen öffentlich sein, geladen werden höchstens die ersten 100 Titel. Für längere Playlists den CSV-Upload nutzen.
+
+## 5. Testen
 Öffne deinen Browser und gehe auf: `http://<CONTAINER-IP>/`
 
 Viel Spaß!
