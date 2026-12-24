@@ -183,6 +183,7 @@ function renderPlayOnly(container) {
         <audio controls hidden></audio>
         <button id="btn-scan">Start scanning</button>
         <a id="spotify-link" target="_blank" rel="noopener" hidden>Open in Spotify</a>
+        <label id="full-song"><input type="checkbox"> Full song in the Spotify app (shows the title)</label>
     `;
 
   const reader = container.querySelector('#reader');
@@ -190,8 +191,12 @@ function renderPlayOnly(container) {
   const status = container.querySelector('#play-status');
   const btnScan = container.querySelector('#btn-scan');
   const spotifyLink = container.querySelector('#spotify-link');
+  const fullSong = container.querySelector('#full-song input');
   const player = audio = container.querySelector('audio');
   const camera = scanner = initScanner(reader.querySelector('video'), onScan);
+
+  fullSong.checked = localStorage.getItem('fullSong') === 'true';
+  fullSong.addEventListener('change', () => localStorage.setItem('fullSong', fullSong.checked));
 
   btnTorch.addEventListener('click', () => camera.toggleFlash().catch(console.error));
 
@@ -230,8 +235,17 @@ function renderPlayOnly(container) {
 
     camera.stop();
     reader.hidden = true;
-    status.textContent = 'Loading song...';
+    btnScan.textContent = 'Next card';
     spotifyLink.href = `https://open.spotify.com/track/${trackId}`;
+
+    if (fullSong.checked) {
+      status.textContent = 'Playing in Spotify. Nothing opened? Use the link below.';
+      btnScan.hidden = spotifyLink.hidden = false;
+      window.location.href = `spotify:track:${trackId}`; // app link: this page stays open for the next card
+      return;
+    }
+
+    status.textContent = 'Loading song...';
 
     try {
       const res = await fetch(`${API_URL}/api/preview/${trackId}`, { signal: AbortSignal.timeout(15000) });
@@ -251,7 +265,6 @@ function renderPlayOnly(container) {
         status.textContent = 'No preview available for this song.';
       }
     }
-    btnScan.textContent = 'Next card';
     btnScan.hidden = spotifyLink.hidden = false;
   }
 }

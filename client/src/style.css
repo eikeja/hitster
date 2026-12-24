@@ -185,6 +185,14 @@ header p {
   color: #cbd5e1;
 }
 
+#full-song {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
 #reader {
   position: relative;
   aspect-ratio: 1;
