@@ -51,10 +51,11 @@ import { parseCSV } from './csv-parser';
 function renderCreateOnly(container) {
   container.innerHTML = `
         <h2>Create Game</h2>
-        <p style="margin-bottom: 1.5rem; color: #cbd5e1;">Enter a Spotify Playlist URL OR upload a CSV to generate your game cards.</p>
+        <p style="margin-bottom: 1.5rem; color: #cbd5e1;">Enter a Spotify playlist link OR upload a CSV to generate your game cards.</p>
+        <p style="color: #cbd5e1;">More than 100 songs? In the Spotify desktop app, click a song in the playlist, press Ctrl+A and Ctrl+C (Mac: Cmd), then paste all the links here.</p>
         
         <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <input type="text" id="playlist-url" placeholder="https://open.spotify.com/playlist/..." style="flex: 1; min-width: 250px;" />
+            <textarea id="playlist-url" rows="3" aria-label="Playlist link or song links" placeholder="https://open.spotify.com/playlist/..." style="flex: 1; min-width: 250px;"></textarea>
             <button id="btn-fetch">Load Playlist</button>
         </div>
 
@@ -115,7 +116,7 @@ function renderCreateOnly(container) {
       tracks = data.tracks;
 
       trackCount.textContent = `Found ${tracks.length} Tracks`;
-      if (data.truncated) alert('Only the first 100 tracks of a playlist can be loaded. Use a CSV for more.');
+      if (data.truncated) alert('Spotify only shares the first 100 songs of a playlist link. For all songs, paste the song links from the Spotify desktop app instead.');
       tracks.forEach(t => trackList.appendChild(createTrackCard(t)));
       results.style.display = 'block';
 

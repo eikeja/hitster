@@ -56,7 +56,7 @@ Stelle deshalb einen Reverse Proxy mit gültigem Zertifikat (z.B. Nginx Proxy Ma
 
 Playlists und Hörproben (30 Sekunden) holt der Server über die Embed-Seiten von Spotify. Zugangsdaten sind nicht nötig, er braucht nur Zugriff auf `open.spotify.com`. Das ist keine offizielle Schnittstelle: Ändert Spotify die Seiten, fallen Playlist-Import und Hörproben aus. CSV-Upload und der Link "Open in Spotify" funktionieren weiter.
 
-Playlists müssen öffentlich sein, geladen werden höchstens die ersten 100 Titel. Für längere Playlists den CSV-Upload nutzen.
+Über den Playlist-Link werden höchstens die ersten 100 Titel geladen, die Playlist muss öffentlich sein. Für längere oder private Playlists in der Spotify-Desktop-App alle Songs markieren (Strg+A), kopieren (Strg+C) und die Links in das Eingabefeld einfügen.
 
 ## 5. Testen
 Öffne deinen Browser und gehe auf: `http://<CONTAINER-IP>/`
